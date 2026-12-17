@@ -1,83 +1,31 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121213">
-  <title>Wordle — угадай слово</title>
-  <link rel="stylesheet" href="/static/styles.css">
-  <script src="/static/app.js" defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 50px;
+            background: #1a1a1a;
+            color: white;
+        }
+        h1 {
+            color: #6aaa64;
+        }
+        .status {
+            margin-top: 20px;
+            font-size: 18px;
+        }
+    </style>
 </head>
 <body>
-  <main class="app">
-    <header class="topbar">
-      <button class="icon-button" id="help-button" aria-label="Правила игры" title="Правила">?</button>
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">W</span>
-        <h1>WORDLE</h1>
-      </div>
-      <button class="icon-button" id="new-game-button" aria-label="Новая игра" title="Новая игра">↻</button>
-    </header>
-
-    <section class="game" aria-label="Игра Wordle">
-      <div class="game-meta">
-        <span class="eyebrow">СЛОВО ДНЯ</span>
-        <span class="attempts" id="attempts">Попытка 1 из 6</span>
-      </div>
-
-      <div class="board" id="board" role="grid" aria-label="Игровое поле"></div>
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>
-      <div class="keyboard" id="keyboard" aria-label="Экранная клавиатура"></div>
-
-      <div class="game-footer">
-        <span>У тебя 6 попыток, чтобы найти слово из 5 букв.</span>
-        <button class="text-button" id="rules-button">Как играть</button>
-      </div>
-    </section>
-  </main>
-
-  <dialog class="modal" id="rules-modal">
-    <form method="dialog">
-      <button class="modal-close" aria-label="Закрыть">×</button>
-      <span class="eyebrow">ПРАВИЛА</span>
-      <h2>Как играть</h2>
-      <p>Угадай слово из пяти букв за шесть попыток. После каждой попытки цвет плиток подскажет, насколько близко ты подобрал слово.</p>
-      <div class="example-row">
-        <span class="example-tile correct">М</span>
-        <span class="example-tile">И</span>
-        <span class="example-tile">Р</span>
-        <span class="example-tile">А</span>
-        <span class="example-tile">Ж</span>
-        <p><b>Зелёный</b> — буква на своём месте.</p>
-      </div>
-      <div class="example-row">
-        <span class="example-tile">С</span>
-        <span class="example-tile present">Л</span>
-        <span class="example-tile">О</span>
-        <span class="example-tile">В</span>
-        <span class="example-tile">О</span>
-        <p><b>Жёлтый</b> — буква есть, но в другом месте.</p>
-      </div>
-      <div class="example-row">
-        <span class="example-tile">Б</span>
-        <span class="example-tile">У</span>
-        <span class="example-tile absent">К</span>
-        <span class="example-tile">В</span>
-        <span class="example-tile">А</span>
-        <p><b>Серый</b> — такой буквы в слове нет.</p>
-      </div>
-      <button class="primary-button modal-ok">Понятно</button>
-    </form>
-  </dialog>
-
-  <dialog class="modal result-modal" id="result-modal">
-    <form method="dialog">
-      <span class="eyebrow">РАУНД ЗАВЕРШЁН</span>
-      <h2 id="result-title">Отличная работа!</h2>
-      <p id="result-message"></p>
-      <div class="result-word" id="result-word"></div>
-      <button class="primary-button" id="play-again-button" value="close">Сыграть ещё</button>
-    </form>
-  </dialog>
+    <h1>Wordle</h1>
+    <div class="status">
+        <p>Сервер работает! 🎉</p>
+        <p>Игра будет здесь.</p>
+    </div>
 </body>
 </html>
