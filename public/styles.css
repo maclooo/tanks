@@ -8,7 +8,7 @@
   --surface: #1f2937;
   --border: #4b5563;
   --green: #238636;
-  --yellow: #b59f3b;
+  --yellow: #facc15;
   --red: #b42332;
 }
 
@@ -124,10 +124,39 @@ h1 {
 }
 
 .cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   aspect-ratio: 1;
   border: 2px solid #64748b;
   border-radius: 5px;
+  font-size: clamp(1.25rem, 5vw, 1.75rem);
+  font-weight: 750;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.cell-empty {
   background: rgb(31 41 55 / 70%);
+  color: #f9fafb;
+}
+
+.cell-red {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+}
+
+.cell-yellow {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: #111827;
+}
+
+.cell-green {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
 }
 
 .guess-form {
