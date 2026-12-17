@@ -1,0 +1,146 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #121213;
+  color: #f8f8f8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --green: #538d4e;
+  --yellow: #b59f3b;
+  --gray: #3a3a3c;
+  --muted: #818384;
+  --line: #3a3a3c;
+}
+* { box-sizing: border-box; }
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(83,141,78,.12), transparent 38rem),
+    #121213;
+}
+button { font: inherit; }
+.app { width: min(100% - 28px, 520px); margin: 0 auto; }
+.topbar {
+  height: 66px;
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
+  border-bottom: 1px solid #303033;
+}
+.brand { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.brand h1 { margin: 0; font-size: 22px; letter-spacing: .22em; font-weight: 850; }
+.brand-mark {
+  display: grid; place-items: center; width: 27px; height: 27px;
+  border-radius: 7px; background: var(--green); font-weight: 900; font-size: 17px;
+}
+.icon-button {
+  width: 36px; height: 36px; border: 1px solid #444448; border-radius: 50%;
+  color: #e6e6e6; background: transparent; cursor: pointer; font-size: 20px;
+  transition: background .15s, border-color .15s;
+}
+.icon-button:hover { background: #29292c; border-color: #777; }
+.game { display: flex; flex-direction: column; align-items: center; }
+.game-meta {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  padding: 22px 2px 14px;
+}
+.eyebrow { color: #8b8b8e; font-size: 10px; letter-spacing: .2em; font-weight: 800; }
+.attempts { color: #aaa; font-size: 12px; font-weight: 650; }
+.board {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+  width: min(100%, 330px); aspect-ratio: 5 / 6;
+  margin: 4px auto 14px;
+}
+.tile {
+  display: grid; place-items: center; min-width: 0;
+  border: 2px solid #3a3a3c; border-radius: 5px;
+  color: #f8f8f8; font-size: clamp(23px, 7vw, 31px); font-weight: 800;
+  text-transform: uppercase; user-select: none;
+  transition: border-color .12s, transform .12s, background .25s;
+}
+.tile.filled { border-color: #77787a; animation: pop .1s ease-out; }
+.tile.correct, .example-tile.correct { background: var(--green); border-color: var(--green); }
+.tile.present, .example-tile.present { background: var(--yellow); border-color: var(--yellow); }
+.tile.absent, .example-tile.absent { background: #3a3a3c; border-color: #3a3a3c; }
+.tile.flip { animation: flip .48s ease-in-out; }
+.tile.shake { animation: shake .35s ease-in-out; }
+@keyframes pop { 50% { transform: scale(1.07); } }
+@keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+@keyframes shake { 20%,60% { transform: translateX(-4px); } 40%,80% { transform: translateX(4px); } }
+.toast {
+  min-height: 30px; margin: 0 0 4px; padding: 6px 13px;
+  border-radius: 5px; color: #fff; font-size: 13px; font-weight: 650;
+  text-align: center; opacity: 0; transition: opacity .18s;
+}
+.toast.visible { opacity: 1; background: #303033; }
+.keyboard { width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 4px 0 18px; }
+.key-row { display: flex; justify-content: center; gap: 5px; width: 100%; }
+.key {
+  height: 52px; flex: 1; max-width: 43px; padding: 0 2px;
+  border: 0; border-radius: 5px; background: #818384; color: #fff;
+  font-size: 14px; font-weight: 750; cursor: pointer;
+  text-transform: uppercase; transition: filter .12s, transform .08s;
+}
+.key:active { transform: translateY(1px); filter: brightness(1.2); }
+.key.wide { max-width: 66px; font-size: 11px; }
+.key.correct { background: var(--green); }
+.key.present { background: var(--yellow); }
+.key.absent { background: #3a3a3c; }
+.game-footer {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; border-top: 1px solid #303033; padding: 13px 2px 20px;
+  color: #858589; font-size: 11px;
+}
+.text-button { border: 0; padding: 5px 0; background: none; color: #b8cdb4; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.text-button:hover { color: #fff; }
+.modal {
+  width: min(420px, calc(100% - 28px)); padding: 27px;
+  border: 1px solid #454548; border-radius: 12px; background: #202023; color: #f5f5f5;
+  box-shadow: 0 24px 90px #000a;
+}
+.modal::backdrop { background: #000a; backdrop-filter: blur(4px); }
+.modal form { position: relative; }
+.modal h2 { margin: 9px 0 12px; font-size: 24px; }
+.modal p { color: #c3c3c6; font-size: 13px; line-height: 1.55; }
+.modal-close {
+  position: absolute; top: -13px; right: -10px; border: 0; background: none;
+  color: #aaa; font-size: 26px; cursor: pointer;
+}
+.example-row {
+  display: grid; grid-template-columns: repeat(5, 31px) 1fr;
+  align-items: center; gap: 5px; margin: 14px 0;
+}
+.example-row p { grid-column: 1 / -1; margin: 2px 0 0; }
+.example-tile {
+  display: grid; place-items: center; width: 31px; height: 31px;
+  border: 1px solid #555; border-radius: 4px; font-weight: 800;
+}
+.primary-button {
+  width: 100%; margin-top: 17px; padding: 13px 16px;
+  border: 0; border-radius: 7px; background: var(--green); color: white;
+  font-weight: 800; cursor: pointer; transition: filter .15s;
+}
+.primary-button:hover { filter: brightness(1.12); }
+.result-modal { text-align: center; }
+.result-word {
+  display: inline-block; margin: 8px auto 0; padding: 9px 18px;
+  border: 1px solid #4b7048; border-radius: 7px; background: #263b25;
+  font-size: 22px; font-weight: 850; letter-spacing: .2em; text-transform: uppercase;
+}
+@media (max-height: 720px) {
+  .topbar { height: 56px; }
+  .game-meta { padding-top: 12px; padding-bottom: 8px; }
+  .board { width: min(100%, 290px); margin-bottom: 5px; }
+  .key { height: 44px; }
+  .keyboard { gap: 6px; margin-bottom: 10px; }
+}
+@media (max-width: 380px) {
+  .app { width: calc(100% - 18px); }
+  .board { gap: 4px; width: min(100%, 300px); }
+  .key-row { gap: 3px; }
+  .key { height: 47px; font-size: 12px; }
+  .key.wide { max-width: 52px; font-size: 9px; }
+  .game-footer { font-size: 10px; }
+}
