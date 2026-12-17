@@ -28,7 +28,7 @@ FetchContent_MakeAvailable(cpp_httplib)
 # --- Основной исполняемый файл ---
 add_executable(server
     src/main.cpp
-    src/dictionary.cpp      # <-- ДОБАВИЛИ реализацию Dictionary
+    src/dictionary.cpp    
 )
 target_include_directories(server PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(server PRIVATE httplib::httplib)
@@ -44,7 +44,7 @@ file(TO_CMAKE_PATH "${CMAKE_SOURCE_DIR}/data"   DATA_DIR_PATH)
 
 target_compile_definitions(server PRIVATE
     PUBLIC_DIR="${PUBLIC_DIR_PATH}"
-    DATA_DIR="${DATA_DIR_PATH}"    # <-- ДОБАВИЛИ макрос для data/
+    DATA_DIR="${DATA_DIR_PATH}"   
 )
 
 # --- Тесты ---
