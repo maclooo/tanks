@@ -1,0 +1,25 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <unordered_set>
+#include <iostream>
+
+class Dictionary {
+public:
+    Dictionary();
+
+    bool loadFromFile(const std::string& path);
+    bool loadFromStream(std::istream& is);
+    std::string getRandomWord();
+    bool isValidWord(const std::string& word) const;
+
+    size_t size() const { return words_.size(); }
+    bool isLoaded() const { return !words_.empty(); }
+
+private:
+    std::vector<std::string>       words_;      // Для getRandomWord (доступ по индексу O(1))
+    std::unordered_set<std::string> wordsSet_;  // Для isValidWord (поиск O(1))
+
+    static std::string toLower(const std::string& s);
+};
