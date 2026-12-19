@@ -59,7 +59,7 @@
         </div>
       </div>
 
-      <form class="guess-form" action="#" method="get">
+      <form id="guess-form" class="guess-form" action="/guess" method="post">
         <label for="guess">Твоё слово</label>
         <div class="form-controls">
           <input
@@ -68,7 +68,7 @@
             type="text"
             minlength="5"
             maxlength="5"
-            pattern="[A-Za-zА-Яа-яЁё]{5}"
+            pattern="[A-Za-z]{5}"
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"
