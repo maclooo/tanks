@@ -90,35 +90,11 @@ std::string renderPage(const std::string& pageTemplate,
     page.replace(start, end + std::string("      </div>").size() - start,
         renderBoard(session));
 
-    std::string statusMessage = message;
-    if (statusMessage.empty() && session.getStatus() == GameStatus::WIN) {
-        statusMessage = "Победа! Вы угадали слово за " +
-            std::to_string(session.getAttempts().size()) + " попыток.";
-    }
-    else if (statusMessage.empty() && session.getStatus() == GameStatus::LOSE) {
-        statusMessage = "Игра окончена. Загаданное слово: " + session.getSecretWord() + ".";
-    }
-
     const std::string oldMessage =
         "<p>Здесь появятся сообщения об ошибке, победе или поражении.</p>";
     const auto messagePosition = page.find(oldMessage);
     if (messagePosition != std::string::npos) {
-        page.replace(messagePosition, oldMessage.size(), "<p>" + statusMessage + "</p>");
-    }
-
-    if (session.getStatus() != GameStatus::IN_PROGRESS) {
-        const std::string guessForm = "<form id=\"guess-form\" class=\"guess-form\"";
-        const auto formPosition = page.find(guessForm);
-        if (formPosition != std::string::npos) {
-            page.replace(formPosition, guessForm.size(), guessForm + " hidden");
-        }
-
-        const std::string restartForm = "<form id=\"restart-form\" class=\"restart-form\" hidden>";
-        const auto restartPosition = page.find(restartForm);
-        if (restartPosition != std::string::npos) {
-            page.replace(restartPosition, restartForm.size(),
-                "<form id=\"restart-form\" class=\"restart-form\">");
-        }
+        page.replace(messagePosition, oldMessage.size(), "<p>" + message + "</p>");
     }
 
     return page;
