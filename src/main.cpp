@@ -5,13 +5,21 @@
 #include "word_checker.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <chrono>
 #include <fstream>
 #include <iostream>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <unordered_map>
+
+#ifdef _WIN32
+#include <bcrypt.h>
+#endif
 
 #ifndef PUBLIC_DIR
 #define PUBLIC_DIR "public"
@@ -22,6 +30,111 @@
 #endif
 
 namespace {
+
+using SessionClock = std::chrono::steady_clock;
+constexpr auto SESSION_TIMEOUT = std::chrono::hours(2);
+constexpr std::size_t SESSION_LIMIT = 1024;
+constexpr std::size_t SESSION_ID_BYTES = 24;
+constexpr std::string_view SESSION_COOKIE = "wordle_session=";
+
+struct PlayerSession {
+    explicit PlayerSession(Dictionary& dictionary, SessionClock::time_point now)
+        : game(dictionary), lastActive(now) {}
+
+    GameSession game;
+    std::string message;
+    SessionClock::time_point lastActive;
+};
+
+std::string sessionCookie(const httplib::Request& request) {
+    const std::string header = request.get_header_value("Cookie");
+    std::string_view cookies(header);
+    while (!cookies.empty()) {
+        const auto separator = cookies.find(';');
+        auto cookie = cookies.substr(0, separator);
+        const auto start = cookie.find_first_not_of(" \t");
+        if (start != std::string_view::npos) {
+            cookie = cookie.substr(start, cookie.find_last_not_of(" \t") - start + 1);
+            if (cookie.substr(0, SESSION_COOKIE.size()) == SESSION_COOKIE) {
+                const auto value = cookie.substr(SESSION_COOKIE.size());
+                if (value.size() == SESSION_ID_BYTES * 2 &&
+                    value.find_first_not_of("0123456789abcdef") == std::string_view::npos) {
+                    return std::string(value);
+                }
+                return {};
+            }
+        }
+        if (separator == std::string_view::npos) {
+            break;
+        }
+        cookies.remove_prefix(separator + 1);
+    }
+    return {};
+}
+
+std::string makeSessionId() {
+    std::array<unsigned char, SESSION_ID_BYTES> bytes{};
+#ifdef _WIN32
+    if (BCryptGenRandom(nullptr, bytes.data(), static_cast<ULONG>(bytes.size()),
+            BCRYPT_USE_SYSTEM_PREFERRED_RNG) != 0) {
+        throw std::runtime_error("Cannot generate session ID");
+    }
+#else
+    std::ifstream random("/dev/urandom", std::ios::binary);
+    if (!random.read(reinterpret_cast<char*>(bytes.data()), bytes.size())) {
+        throw std::runtime_error("Cannot generate session ID");
+    }
+#endif
+    constexpr char hex[] = "0123456789abcdef";
+    std::string id;
+    id.reserve(bytes.size() * 2);
+    for (unsigned char byte : bytes) {
+        id += hex[byte >> 4];
+        id += hex[byte & 15];
+    }
+    return id;
+}
+
+PlayerSession* findOrCreateSession(const httplib::Request& request,
+    httplib::Response& response, Dictionary& dictionary,
+    std::unordered_map<std::string, PlayerSession>& sessions) {
+    const auto now = SessionClock::now();
+    response.set_header("Cache-Control", "no-store");
+
+    if (const auto existing = sessions.find(sessionCookie(request)); existing != sessions.end()) {
+        if (now - existing->second.lastActive < SESSION_TIMEOUT) {
+            existing->second.lastActive = now;
+            return &existing->second;
+        }
+        sessions.erase(existing);
+    }
+
+    if (sessions.size() >= SESSION_LIMIT) {
+        for (auto it = sessions.begin(); it != sessions.end();) {
+            if (now - it->second.lastActive >= SESSION_TIMEOUT) {
+                it = sessions.erase(it);
+            }
+            else {
+                ++it;
+            }
+        }
+        if (sessions.size() >= SESSION_LIMIT) {
+            response.status = 503;
+            response.set_content("Сервер занят. Попробуйте позже.", "text/plain; charset=utf-8");
+            return nullptr;
+        }
+    }
+
+    std::string id;
+    do {
+        id = makeSessionId();
+    } while (sessions.find(id) != sessions.end());
+
+    auto created = sessions.try_emplace(id, dictionary, now);
+    response.set_header("Set-Cookie",
+        std::string(SESSION_COOKIE) + id + "; Path=/; HttpOnly; SameSite=Lax");
+    return &created.first->second;
+}
 
 std::string readFile(const std::string& path) {
     std::ifstream file(path);
@@ -115,23 +228,30 @@ int main() {
         return 1;
     }
 
-    GameSession session(dictionary);
     const std::string pageTemplate = readFile(std::string(PUBLIC_DIR) + "/index.html");
-    std::string message;
+    std::unordered_map<std::string, PlayerSession> sessions;
     std::mutex sessionMutex;
 
     httplib::Server server;
 
     server.set_mount_point("/static", PUBLIC_DIR);
 
-    server.Get("/", [&](const httplib::Request&, httplib::Response& response) {
+    server.Get("/", [&](const httplib::Request& request, httplib::Response& response) {
         std::lock_guard<std::mutex> lock(sessionMutex);
-        response.set_content(renderPage(pageTemplate, session, message),
-            "text/html; charset=utf-8");
+        if (auto* player = findOrCreateSession(request, response, dictionary, sessions)) {
+            response.set_content(renderPage(pageTemplate, player->game, player->message),
+                "text/html; charset=utf-8");
+        }
     });
 
     server.Post("/guess", [&](const httplib::Request& request, httplib::Response& response) {
         std::lock_guard<std::mutex> lock(sessionMutex);
+        auto* player = findOrCreateSession(request, response, dictionary, sessions);
+        if (!player) {
+            return;
+        }
+        auto& session = player->game;
+        auto& message = player->message;
 
         if (!request.has_param("word")) {
             message = "Введите слово из пяти букв.";
@@ -171,11 +291,13 @@ int main() {
         redirectHome(response);
     });
 
-    server.Post("/restart", [&](const httplib::Request&, httplib::Response& response) {
+    server.Post("/restart", [&](const httplib::Request& request, httplib::Response& response) {
         std::lock_guard<std::mutex> lock(sessionMutex);
-        session.resetGame();
-        message.clear();
-        redirectHome(response);
+        if (auto* player = findOrCreateSession(request, response, dictionary, sessions)) {
+            player->game.resetGame();
+            player->message.clear();
+            redirectHome(response);
+        }
     });
 
     server.Get("/ping", [](const httplib::Request&, httplib::Response& response) {

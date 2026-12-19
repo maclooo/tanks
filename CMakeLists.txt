@@ -37,7 +37,7 @@ target_link_libraries(server PRIVATE httplib::httplib)
 
 # На Windows нужен Winsock
 if (WIN32)
-    target_link_libraries(server PRIVATE ws2_32)
+    target_link_libraries(server PRIVATE ws2_32 bcrypt)
 endif()
 
 # Пути к папкам public/ и data/
