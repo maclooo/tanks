@@ -26,3 +26,13 @@ add_executable(test_dictionary
 target_include_directories(test_dictionary PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(test_dictionary PRIVATE GTest::gtest_main)
 gtest_discover_tests(test_dictionary)
+
+add_executable(test_game_session
+    test_game_session.cpp
+    ${CMAKE_SOURCE_DIR}/src/game_session.cpp
+    ${CMAKE_SOURCE_DIR}/src/dictionary.cpp
+    ${CMAKE_SOURCE_DIR}/src/word_checker.cpp
+)
+target_include_directories(test_game_session PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(test_game_session PRIVATE GTest::gtest_main)
+gtest_discover_tests(test_game_session)

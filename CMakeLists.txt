@@ -29,6 +29,7 @@ FetchContent_MakeAvailable(cpp_httplib)
 add_executable(server
     src/main.cpp
     src/dictionary.cpp    
+    src/word_checker.cpp
 )
 target_include_directories(server PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(server PRIVATE httplib::httplib)
