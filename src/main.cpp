@@ -161,6 +161,8 @@ std::string renderBoard(const GameSession& session) {
                 const auto& attempt = session.getAttempts()[row];
                 const auto status = attempt.statuses[column];
 
+                board += " cell flip-in";
+
                 if (status == LetterStatus::RED) {
                     board += " cell-red";
                 }
@@ -171,7 +173,10 @@ std::string renderBoard(const GameSession& session) {
                     board += " cell-green";
                 }
 
-                board += "\" role=\"gridcell\">";
+                board += "\" role=\"gridcell\" style=\"animation-delay:";
+                board += std::to_string(column * 250);
+                board += "ms\">";
+
                 board += static_cast<char>(std::toupper(
                     static_cast<unsigned char>(attempt.word[column])));
                 board += "</div>\n";
@@ -191,17 +196,40 @@ std::string renderBoard(const GameSession& session) {
 std::string renderPage(const std::string& pageTemplate,
     const GameSession& session, const std::string& message) {
     std::string page = pageTemplate;
-    const std::string boardStart = "      <div class=\"board\"";
-    const std::string boardEnd = "      </div>\n\n      <form";
-    const auto start = page.find(boardStart);
-    const auto end = page.find(boardEnd, start);
 
-    if (start == std::string::npos || end == std::string::npos) {
-        throw std::runtime_error("Game board section was not found in index.html");
+    const std::string boardStartMarker = "class=\"board\"";
+    auto boardStart = page.find(boardStartMarker);
+    if (boardStart == std::string::npos) {
+        throw std::runtime_error("Game board section was not found in index.html (board start)");
+    }
+    boardStart = page.rfind('<', boardStart);
+
+    std::size_t searchFrom = boardStart + 1;
+    int depth = 1;
+    std::size_t boardEnd = std::string::npos;
+    while (depth > 0 && searchFrom < page.size()) {
+        auto nextOpen = page.find("<div", searchFrom);
+        auto nextClose = page.find("</div>", searchFrom);
+        if (nextClose == std::string::npos) break;
+        if (nextOpen != std::string::npos && nextOpen < nextClose) {
+            ++depth;
+            searchFrom = nextOpen + 1;
+        }
+        else {
+            --depth;
+            if (depth == 0) {
+                boardEnd = nextClose + std::string("</div>").size();
+            }
+            else {
+                searchFrom = nextClose + 1;
+            }
+        }
+    }
+    if (boardEnd == std::string::npos) {
+        throw std::runtime_error("Game board section was not found in index.html (board end)");
     }
 
-    page.replace(start, end + std::string("      </div>").size() - start,
-        renderBoard(session));
+    page.replace(boardStart, boardEnd - boardStart, renderBoard(session));
 
     std::string statusMessage = message;
     if (session.getStatus() == GameStatus::WIN) {
@@ -214,27 +242,33 @@ std::string renderPage(const std::string& pageTemplate,
         statusMessage = "Игра окончена. Загаданное слово: " + session.getSecretWord() + ".";
     }
 
-    const std::string oldMessage =
-        "<p>Здесь появятся сообщения об ошибке, победе или поражении.</p>";
-    const auto messagePosition = page.find(oldMessage);
-    if (messagePosition != std::string::npos) {
-        page.replace(messagePosition, oldMessage.size(), "<p>" + statusMessage + "</p>");
+    const std::string messagesStart = "class=\"messages\"";
+    auto msgBlock = page.find(messagesStart);
+    if (msgBlock != std::string::npos) {
+        auto pOpen = page.find("<p>", msgBlock);
+        auto pClose = page.find("</p>", pOpen);
+        if (pOpen != std::string::npos && pClose != std::string::npos) {
+            page.replace(pOpen + 3, pClose - pOpen - 3, statusMessage);
+        }
     }
 
     if (session.getStatus() != GameStatus::IN_PROGRESS) {
-        const std::string guessForm = "<form id=\"guess-form\" class=\"guess-form\"";
-        const auto formPosition = page.find(guessForm);
-        if (formPosition != std::string::npos) {
-            page.replace(formPosition, guessForm.size(), guessForm + " hidden");
+        auto guessForm = page.find("id=\"guess-form\"");
+        if (guessForm != std::string::npos) {
+            auto tagEnd = page.find('>', guessForm);
+            if (tagEnd != std::string::npos &&
+                page.find("hidden", guessForm) == std::string::npos) {
+                page.insert(tagEnd, " hidden");
+            }
         }
-
-        const std::string restartForm = "<form id=\"restart-form\"";
-        const auto restartPosition = page.find(restartForm);
-        if (restartPosition != std::string::npos) {
-            const auto formEnd = page.find('>', restartPosition);
-            const auto hiddenPosition = page.find(" hidden", restartPosition);
-            if (hiddenPosition != std::string::npos && hiddenPosition < formEnd) {
-                page.erase(hiddenPosition, std::string(" hidden").size());
+        auto restartForm = page.find("id=\"restart-form\"");
+        if (restartForm != std::string::npos) {
+            auto tagEnd = page.find('>', restartForm);
+            if (tagEnd != std::string::npos) {
+                auto hiddenPos = page.find(" hidden", restartForm);
+                if (hiddenPos != std::string::npos && hiddenPos < tagEnd) {
+                    page.erase(hiddenPos, std::string(" hidden").size());
+                }
             }
         }
     }
@@ -257,7 +291,13 @@ int main() {
         return 1;
     }
 
-    const std::string pageTemplate = readFile(std::string(PUBLIC_DIR) + "/index.html");
+    std::string pageTemplate = readFile(std::string(PUBLIC_DIR) + "/index.html");
+
+    for (std::size_t i = 0; i + 1 < pageTemplate.size(); ++i) {
+        if (pageTemplate[i] == '\r' && pageTemplate[i + 1] == '\n') {
+            pageTemplate.erase(i, 1);
+        }
+    }
     std::unordered_map<std::string, PlayerSession> sessions;
     std::mutex sessionMutex;
 
@@ -266,9 +306,17 @@ int main() {
     server.set_mount_point("/static", PUBLIC_DIR);
 
     server.Get("/", [&](const httplib::Request& request, httplib::Response& response) {
-        std::lock_guard<std::mutex> lock(sessionMutex);
-        if (auto* player = findOrCreateSession(request, response, dictionary, sessions)) {
-            response.set_content(renderPage(pageTemplate, player->game, player->message),
+        try {
+            std::lock_guard<std::mutex> lock(sessionMutex);
+            if (auto* player = findOrCreateSession(request, response, dictionary, sessions)) {
+                response.set_content(renderPage(pageTemplate, player->game, player->message),
+                    "text/html; charset=utf-8");
+            }
+        }
+        catch (const std::exception& e) {
+            std::cerr << "[GET /] " << e.what() << "\n";
+            response.status = 500;
+            response.set_content(std::string("<h1>500</h1><p>") + e.what() + "</p>",
                 "text/html; charset=utf-8");
         }
     });
@@ -343,6 +391,11 @@ int main() {
         response.set_content(valid ? "valid" : "invalid", "text/plain");
     });
 
+    server.set_error_handler([](const httplib::Request&, httplib::Response& res) {
+        std::string body = "<h1>Ошибка " + std::to_string(res.status) + "</h1>";
+        if (!res.body.empty()) body += "<pre>" + res.body + "</pre>";
+        res.set_content(body, "text/html; charset=utf-8");
+        });
     std::cout << "Server listening on http://localhost:8080\n";
     server.listen("0.0.0.0", 8080);
     return 0;
