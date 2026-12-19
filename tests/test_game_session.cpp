@@ -1,6 +1,7 @@
 #include "game_session.h"
 
 #include <gtest/gtest.h>
+#include <memory>
 #include <sstream>
 
 class GameSessionTests : public ::testing::Test {
