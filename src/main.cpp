@@ -113,11 +113,14 @@ std::string renderPage(const std::string& pageTemplate,
             page.replace(formPosition, guessForm.size(), guessForm + " hidden");
         }
 
-        const std::string restartForm = "<form id=\"restart-form\" class=\"restart-form\" hidden>";
+        const std::string restartForm = "<form id=\"restart-form\"";
         const auto restartPosition = page.find(restartForm);
         if (restartPosition != std::string::npos) {
-            page.replace(restartPosition, restartForm.size(),
-                "<form id=\"restart-form\" class=\"restart-form\">");
+            const auto formEnd = page.find('>', restartPosition);
+            const auto hiddenPosition = page.find(" hidden", restartPosition);
+            if (hiddenPosition != std::string::npos && hiddenPosition < formEnd) {
+                page.erase(hiddenPosition, std::string(" hidden").size());
+            }
         }
     }
 
