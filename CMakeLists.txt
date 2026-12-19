@@ -33,10 +33,11 @@ add_executable(server
 )
 target_include_directories(server PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(server PRIVATE httplib::httplib)
+target_sources(server PRIVATE src/game_session.cpp)
 
 # На Windows нужен Winsock
 if (WIN32)
-    target_link_libraries(server PRIVATE ws2_32)
+    target_link_libraries(server PRIVATE ws2_32 bcrypt)
 endif()
 
 # Пути к папкам public/ и data/
