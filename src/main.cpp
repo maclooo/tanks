@@ -91,11 +91,13 @@ std::string renderPage(const std::string& pageTemplate,
         renderBoard(session));
 
     std::string statusMessage = message;
-    if (statusMessage.empty() && session.getStatus() == GameStatus::WIN) {
-        statusMessage = "Победа! Вы угадали слово за " +
-            std::to_string(session.getAttempts().size()) + " попыток.";
+    if (session.getStatus() == GameStatus::WIN) {
+        const auto attempts = session.getAttempts().size();
+        const char* attemptsLabel = attempts == 1 ? " попытку." :
+            (attempts == 5 ? " попыток." : " попытки.");
+        statusMessage = "Победа! Вы угадали слово за " + std::to_string(attempts) + attemptsLabel;
     }
-    else if (statusMessage.empty() && session.getStatus() == GameStatus::LOSE) {
+    else if (session.getStatus() == GameStatus::LOSE) {
         statusMessage = "Игра окончена. Загаданное слово: " + session.getSecretWord() + ".";
     }
 
@@ -160,6 +162,11 @@ int main() {
     server.Post("/guess", [&](const httplib::Request& request, httplib::Response& response) {
         std::lock_guard<std::mutex> lock(sessionMutex);
 
+        if (session.getStatus() != GameStatus::IN_PROGRESS) {
+            redirectHome(response);
+            return;
+        }
+
         if (!request.has_param("word")) {
             message = "Введите слово из пяти букв.";
             redirectHome(response);
@@ -183,12 +190,6 @@ int main() {
 
         if (!dictionary.isValidWord(word)) {
             message = "Такого слова нет в словаре.";
-            redirectHome(response);
-            return;
-        }
-
-        if (session.getStatus() != GameStatus::IN_PROGRESS) {
-            message = "Игра уже завершена. Начните новую игру.";
             redirectHome(response);
             return;
         }
