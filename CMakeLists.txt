@@ -28,12 +28,12 @@ FetchContent_MakeAvailable(cpp_httplib)
 # --- Основной исполняемый файл ---
 add_executable(server
     src/main.cpp
-    src/dictionary.cpp
+    src/dictionary.cpp    
     src/word_checker.cpp
-    src/game_session.cpp
 )
 target_include_directories(server PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(server PRIVATE httplib::httplib)
+target_sources(server PRIVATE src/game_session.cpp)
 
 # На Windows нужен Winsock
 if (WIN32)
