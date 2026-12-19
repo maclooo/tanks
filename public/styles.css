@@ -250,3 +250,29 @@ h1 {
   }
 }
 
+
+.restart-form {
+  width: min(100%, 360px);
+  margin-top: 18px;
+}
+
+.restart-form[hidden] {
+  display: none;
+}
+
+.restart-form button {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--green);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.restart-form button:hover {
+  filter: brightness(1.12);
+}

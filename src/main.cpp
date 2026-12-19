@@ -203,11 +203,40 @@ std::string renderPage(const std::string& pageTemplate,
     page.replace(start, end + std::string("      </div>").size() - start,
         renderBoard(session));
 
+    std::string statusMessage = message;
+    if (session.getStatus() == GameStatus::WIN) {
+        const auto attempts = session.getAttempts().size();
+        const char* attemptsLabel = attempts == 1 ? " попытку." :
+            (attempts == 5 ? " попыток." : " попытки.");
+        statusMessage = "Победа! Вы угадали слово за " + std::to_string(attempts) + attemptsLabel;
+    }
+    else if (session.getStatus() == GameStatus::LOSE) {
+        statusMessage = "Игра окончена. Загаданное слово: " + session.getSecretWord() + ".";
+    }
+
     const std::string oldMessage =
         "<p>Здесь появятся сообщения об ошибке, победе или поражении.</p>";
     const auto messagePosition = page.find(oldMessage);
     if (messagePosition != std::string::npos) {
-        page.replace(messagePosition, oldMessage.size(), "<p>" + message + "</p>");
+        page.replace(messagePosition, oldMessage.size(), "<p>" + statusMessage + "</p>");
+    }
+
+    if (session.getStatus() != GameStatus::IN_PROGRESS) {
+        const std::string guessForm = "<form id=\"guess-form\" class=\"guess-form\"";
+        const auto formPosition = page.find(guessForm);
+        if (formPosition != std::string::npos) {
+            page.replace(formPosition, guessForm.size(), guessForm + " hidden");
+        }
+
+        const std::string restartForm = "<form id=\"restart-form\"";
+        const auto restartPosition = page.find(restartForm);
+        if (restartPosition != std::string::npos) {
+            const auto formEnd = page.find('>', restartPosition);
+            const auto hiddenPosition = page.find(" hidden", restartPosition);
+            if (hiddenPosition != std::string::npos && hiddenPosition < formEnd) {
+                page.erase(hiddenPosition, std::string(" hidden").size());
+            }
+        }
     }
 
     return page;
@@ -253,6 +282,11 @@ int main() {
         auto& session = player->game;
         auto& message = player->message;
 
+        if (session.getStatus() != GameStatus::IN_PROGRESS) {
+            redirectHome(response);
+            return;
+        }
+
         if (!request.has_param("word")) {
             message = "Введите слово из пяти букв.";
             redirectHome(response);
@@ -276,12 +310,6 @@ int main() {
 
         if (!dictionary.isValidWord(word)) {
             message = "Такого слова нет в словаре.";
-            redirectHome(response);
-            return;
-        }
-
-        if (session.getStatus() != GameStatus::IN_PROGRESS) {
-            message = "Игра уже завершена. Начните новую игру.";
             redirectHome(response);
             return;
         }
